@@ -194,6 +194,8 @@ public class DtoMapper {
                 booking.getBaseFare(),
                 booking.getTaxAmount(),
                 booking.getTotalAmount(),
+                booking.getCouponCode(),
+                booking.getDiscountAmount(),
                 booking.getBookingStatus(),
                 booking.getBoardingPoint(),
                 booking.getDroppingPoint(),
@@ -216,6 +218,9 @@ public class DtoMapper {
                 payment.getCurrency(),
                 payment.getPaymentStatus(),
                 payment.isDemo(),
+                payment.getUtrReference(),
+                payment.getGatewayOrderId(),
+                payment.getPaymentMethodDetail(),
                 payment.getPaidAt(),
                 payment.getRefundedAt(),
                 payment.getCreatedAt()

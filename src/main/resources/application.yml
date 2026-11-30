@@ -25,6 +25,17 @@ spring:
     enabled: true
     baseline-on-migrate: true
     locations: classpath:db/migration
+  mail:
+    host: ${SMTP_HOST:}
+    port: ${SMTP_PORT:587}
+    username: ${SMTP_USERNAME:}
+    password: ${SMTP_PASSWORD:}
+    properties:
+      mail:
+        smtp:
+          auth: true
+          starttls:
+            enable: true
 
 app:
   jwt:
@@ -36,6 +47,12 @@ app:
     mode: ${PAYMENT_MODE:DEMO}
     razorpay-key-id: ${RAZORPAY_KEY_ID:}
     razorpay-key-secret: ${RAZORPAY_KEY_SECRET:}
+    razorpay-webhook-secret: ${RAZORPAY_WEBHOOK_SECRET:}
+    manual-upi-enabled: ${MANUAL_UPI_ENABLED:true}
+    manual-upi-id: ${MANUAL_UPI_ID:sahilghone29-1@oksbi}
+    manual-upi-name: ${MANUAL_UPI_NAME:Sahil Ghone}
+  mail:
+    from: ${SMTP_FROM:noreply@busbuddy.app}
   transit:
     yaanmitra-base-url: ${YAANMITRA_BASE_URL:https://yaanmitra.in/api/public/v1}
     india-gtfs-feeds-url: ${INDIA_GTFS_FEEDS_URL:https://raw.githubusercontent.com/reclaimchennai/India_GTFS/main/feeds.json}

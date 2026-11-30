@@ -51,8 +51,21 @@ public class BookingDtos {
             List<PassengerRequest> passengers,
 
             String paymentMode,
-            boolean autoConfirmDemoPayment
-    ) {}
+            boolean autoConfirmDemoPayment,
+            String couponCode
+    ) {
+        public BookingRequest(
+                UUID tripId,
+                UUID customerId,
+                String boardingPoint,
+                String droppingPoint,
+                List<PassengerRequest> passengers,
+                String paymentMode,
+                boolean autoConfirmDemoPayment
+        ) {
+            this(tripId, customerId, boardingPoint, droppingPoint, passengers, paymentMode, autoConfirmDemoPayment, null);
+        }
+    }
 
     public record CancelBookingRequest(
             String reason
@@ -109,6 +122,8 @@ public class BookingDtos {
             BigDecimal baseFare,
             BigDecimal taxAmount,
             BigDecimal totalAmount,
+            String couponCode,
+            BigDecimal discountAmount,
             String bookingStatus,
             String boardingPoint,
             String droppingPoint,

@@ -35,6 +35,8 @@ public class BookingService {
     private final UserRepository userRepository;
     private final PaymentRepository paymentRepository;
     private final NotificationRepository notificationRepository;
+    private final CouponRepository couponRepository;
+    private final EmailNotificationService emailNotificationService;
     private final AuditLogService auditLogService;
     private final DtoMapper mapper;
 
@@ -47,6 +49,8 @@ public class BookingService {
             UserRepository userRepository,
             PaymentRepository paymentRepository,
             NotificationRepository notificationRepository,
+            CouponRepository couponRepository,
+            EmailNotificationService emailNotificationService,
             AuditLogService auditLogService,
             DtoMapper mapper
     ) {
@@ -58,6 +62,8 @@ public class BookingService {
         this.userRepository = userRepository;
         this.paymentRepository = paymentRepository;
         this.notificationRepository = notificationRepository;
+        this.couponRepository = couponRepository;
+        this.emailNotificationService = emailNotificationService;
         this.auditLogService = auditLogService;
         this.mapper = mapper;
     }
@@ -103,8 +109,31 @@ public class BookingService {
         Customer customer = resolveCustomer(req, currentUser);
         User actorUser = userRepository.findById(currentUser.getId()).orElse(null);
 
-        BigDecimal taxAmount = baseFare.multiply(GST_RATE).setScale(2, RoundingMode.HALF_UP);
-        BigDecimal totalAmount = baseFare.add(taxAmount);
+        String appliedCoupon = null;
+        BigDecimal discountAmount = BigDecimal.ZERO;
+        if (req.couponCode() != null && !req.couponCode().isBlank()) {
+            Coupon coupon = couponRepository.findFirstByCodeIgnoreCase(req.couponCode().trim())
+                    .orElseThrow(() -> new BusinessRuleException("Coupon code not found: " + req.couponCode()));
+            OffsetDateTime now = OffsetDateTime.now();
+            if (!coupon.isActive() || coupon.getValidUntil().isBefore(now) || coupon.getUsedCount() >= coupon.getUsageLimit()) {
+                throw new BusinessRuleException("Coupon " + coupon.getCode() + " is expired or inactive.");
+            }
+            if (baseFare.compareTo(coupon.getMinOrderAmount()) < 0) {
+                throw new BusinessRuleException("Minimum fare of Rs. " + coupon.getMinOrderAmount() + " required for coupon " + coupon.getCode());
+            }
+            discountAmount = baseFare.multiply(BigDecimal.valueOf(coupon.getDiscountPercent()))
+                    .divide(BigDecimal.valueOf(100), 2, RoundingMode.HALF_UP);
+            if (discountAmount.compareTo(coupon.getMaxDiscount()) > 0) {
+                discountAmount = coupon.getMaxDiscount();
+            }
+            appliedCoupon = coupon.getCode().toUpperCase();
+            coupon.setUsedCount(coupon.getUsedCount() + 1);
+            couponRepository.save(coupon);
+        }
+
+        BigDecimal discountedBase = baseFare.subtract(discountAmount).max(BigDecimal.ZERO);
+        BigDecimal taxAmount = discountedBase.multiply(GST_RATE).setScale(2, RoundingMode.HALF_UP);
+        BigDecimal totalAmount = discountedBase.add(taxAmount);
 
         Booking booking = new Booking();
         booking.setPnr(generateUniquePnr());
@@ -114,6 +143,8 @@ public class BookingService {
         booking.setBookingDate(OffsetDateTime.now());
         booking.setPassengerCount(req.passengers().size());
         booking.setBaseFare(baseFare);
+        booking.setCouponCode(appliedCoupon);
+        booking.setDiscountAmount(discountAmount);
         booking.setTaxAmount(taxAmount);
         booking.setTotalAmount(totalAmount);
         booking.setBookingStatus(req.autoConfirmDemoPayment() ? "CONFIRMED" : "PENDING");
@@ -162,14 +193,14 @@ public class BookingService {
         payment = paymentRepository.save(payment);
 
         if (actorUser != null) {
-            Notification notif = new Notification();
-            notif.setUser(actorUser);
-            notif.setBooking(booking);
-            notif.setChannel("IN_APP");
-            notif.setTitle("Booking " + booking.getBookingStatus() + " — " + booking.getPnr());
-            notif.setMessage("Your trip " + trip.getRoute().getSourceCity() + " to " + trip.getRoute().getDestinationCity()
-                    + " for " + booking.getPassengerCount() + " seat(s) is " + booking.getBookingStatus() + ".");
-            notificationRepository.save(notif);
+            emailNotificationService.sendAndRecord(
+                    actorUser,
+                    booking,
+                    "Booking " + booking.getBookingStatus() + " — " + booking.getPnr(),
+                    "Your trip " + trip.getRoute().getSourceCity() + " to " + trip.getRoute().getDestinationCity()
+                            + " for " + booking.getPassengerCount() + " seat(s) is " + booking.getBookingStatus()
+                            + ". Total Amount: Rs. " + booking.getTotalAmount() + "."
+            );
         }
 
         auditLogService.log("BOOKING_CREATED", "BOOKING", booking.getId().toString(),

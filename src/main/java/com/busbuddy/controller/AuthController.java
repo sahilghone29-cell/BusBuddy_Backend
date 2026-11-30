@@ -50,6 +50,17 @@ public class AuthController {
         return ResponseEntity.ok(ApiResponse.ok("Password updated successfully. You may now log in.", null));
     }
 
+    @PostMapping("/send-otp")
+    public ResponseEntity<ApiResponse<Map<String, Object>>> sendOtp(@Valid @RequestBody ForgotPasswordRequest request) {
+        return ResponseEntity.ok(ApiResponse.ok(authService.sendVerificationOtp(request.email())));
+    }
+
+    @PostMapping("/verify-otp")
+    public ResponseEntity<ApiResponse<Void>> verifyOtp(@Valid @RequestBody VerifyOtpRequest request) {
+        authService.verifyOtp(request);
+        return ResponseEntity.ok(ApiResponse.ok("Email verified successfully.", null));
+    }
+
     @GetMapping("/me")
     public ResponseEntity<ApiResponse<UserSummaryDto>> me(@AuthenticationPrincipal CustomUserDetails user) {
         return ResponseEntity.ok(ApiResponse.ok(authService.getCurrentUser(user.getUsername())));

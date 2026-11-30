@@ -37,6 +37,18 @@ public class Payment {
     @Column(name = "gateway_signature", length = 255)
     private String gatewaySignature;
 
+    @Column(name = "gateway_order_id", length = 120)
+    private String gatewayOrderId;
+
+    @Column(name = "gateway_payment_id", length = 120)
+    private String gatewayPaymentId;
+
+    @Column(name = "utr_reference", length = 120)
+    private String utrReference;
+
+    @Column(name = "payment_method_detail", length = 60)
+    private String paymentMethodDetail;
+
     @Column(name = "paid_at")
     private OffsetDateTime paidAt;
 
@@ -64,6 +76,14 @@ public class Payment {
     public void setDemo(boolean demo) { isDemo = demo; }
     public String getGatewaySignature() { return gatewaySignature; }
     public void setGatewaySignature(String gatewaySignature) { this.gatewaySignature = gatewaySignature; }
+    public String getGatewayOrderId() { return gatewayOrderId; }
+    public void setGatewayOrderId(String gatewayOrderId) { this.gatewayOrderId = gatewayOrderId; }
+    public String getGatewayPaymentId() { return gatewayPaymentId; }
+    public void setGatewayPaymentId(String gatewayPaymentId) { this.gatewayPaymentId = gatewayPaymentId; }
+    public String getUtrReference() { return utrReference; }
+    public void setUtrReference(String utrReference) { this.utrReference = utrReference; }
+    public String getPaymentMethodDetail() { return paymentMethodDetail; }
+    public void setPaymentMethodDetail(String paymentMethodDetail) { this.paymentMethodDetail = paymentMethodDetail; }
     public OffsetDateTime getPaidAt() { return paidAt; }
     public void setPaidAt(OffsetDateTime paidAt) { this.paidAt = paidAt; }
     public OffsetDateTime getRefundedAt() { return refundedAt; }

@@ -39,6 +39,15 @@ public class User {
     @Column(name = "is_demo", nullable = false)
     private boolean isDemo = false;
 
+    @Column(name = "email_verified", nullable = false)
+    private boolean emailVerified = false;
+
+    @Column(name = "verification_otp", length = 12)
+    private String verificationOtp;
+
+    @Column(name = "verification_otp_expiry")
+    private OffsetDateTime verificationOtpExpiry;
+
     @Column(name = "created_at", nullable = false, updatable = false)
     private OffsetDateTime createdAt = OffsetDateTime.now();
 
@@ -68,6 +77,12 @@ public class User {
     public void setResetTokenExpiry(OffsetDateTime resetTokenExpiry) { this.resetTokenExpiry = resetTokenExpiry; }
     public boolean isDemo() { return isDemo; }
     public void setDemo(boolean demo) { isDemo = demo; }
+    public boolean isEmailVerified() { return emailVerified; }
+    public void setEmailVerified(boolean emailVerified) { this.emailVerified = emailVerified; }
+    public String getVerificationOtp() { return verificationOtp; }
+    public void setVerificationOtp(String verificationOtp) { this.verificationOtp = verificationOtp; }
+    public OffsetDateTime getVerificationOtpExpiry() { return verificationOtpExpiry; }
+    public void setVerificationOtpExpiry(OffsetDateTime verificationOtpExpiry) { this.verificationOtpExpiry = verificationOtpExpiry; }
     public OffsetDateTime getCreatedAt() { return createdAt; }
     public void setCreatedAt(OffsetDateTime createdAt) { this.createdAt = createdAt; }
     public OffsetDateTime getUpdatedAt() { return updatedAt; }

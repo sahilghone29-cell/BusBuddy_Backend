@@ -180,6 +180,7 @@ public class TripService {
                     .comparing((TripDto t) -> "NOT_PUBLISHED".equalsIgnoreCase(t.fareStatus()) ? 1 : 0)
                     .thenComparing(TripDto::fare)
                     .thenComparing(TripDto::departureTime);
+            case "arrival" -> Comparator.comparing(TripDto::arrivalTime);
             case "duration" -> Comparator.comparingLong(TripDto::durationMinutes)
                     .thenComparing(TripDto::fare);
             default -> Comparator.comparing(TripDto::departureTime);

@@ -18,7 +18,42 @@ public class PaymentDtos {
             boolean simulateFailure,
             String gatewayPaymentId,
             String gatewayOrderId,
-            String gatewaySignature
+            String gatewaySignature,
+            String utrReference,
+            String paymentMethodDetail
+    ) {}
+
+    public record RazorpayOrderRequest(
+            @NotNull UUID bookingId
+    ) {}
+
+    public record RazorpayOrderResponse(
+            boolean configured,
+            String keyId,
+            String orderId,
+            long amountPaise,
+            String currency,
+            String bookingPnr,
+            String message
+    ) {}
+
+    public record ManualUpiSubmitRequest(
+            @NotNull UUID bookingId,
+            @NotBlank @jakarta.validation.constraints.Size(min = 6, max = 100) String utrReference
+    ) {}
+
+    public record ManualVerifyRequest(
+            boolean approved,
+            String note
+    ) {}
+
+    public record PaymentConfigDto(
+            boolean razorpayConfigured,
+            String razorpayKeyId,
+            String paymentMode,
+            boolean manualUpiEnabled,
+            String manualUpiId,
+            String manualUpiName
     ) {}
 
     public record PaymentDto(
@@ -31,6 +66,9 @@ public class PaymentDtos {
             String currency,
             String paymentStatus,
             boolean demo,
+            String utrReference,
+            String gatewayOrderId,
+            String paymentMethodDetail,
             OffsetDateTime paidAt,
             OffsetDateTime refundedAt,
             OffsetDateTime createdAt

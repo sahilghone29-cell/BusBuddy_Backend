@@ -18,6 +18,7 @@ import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
+import java.security.SecureRandom;
 import java.time.OffsetDateTime;
 import java.util.HashMap;
 import java.util.Map;
@@ -26,6 +27,8 @@ import java.util.UUID;
 @Service
 public class AuthService {
 
+    private static final SecureRandom OTP_RANDOM = new SecureRandom();
+
     private final UserRepository userRepository;
     private final RoleRepository roleRepository;
     private final CustomerRepository customerRepository;
@@ -33,6 +36,7 @@ public class AuthService {
     private final JwtService jwtService;
     private final AuthenticationManager authenticationManager;
     private final AuditLogService auditLogService;
+    private final EmailNotificationService emailNotificationService;
 
     public AuthService(
             UserRepository userRepository,
@@ -41,7 +45,8 @@ public class AuthService {
             PasswordEncoder passwordEncoder,
             JwtService jwtService,
             AuthenticationManager authenticationManager,
-            AuditLogService auditLogService
+            AuditLogService auditLogService,
+            EmailNotificationService emailNotificationService
     ) {
         this.userRepository = userRepository;
         this.roleRepository = roleRepository;
@@ -50,6 +55,7 @@ public class AuthService {
         this.jwtService = jwtService;
         this.authenticationManager = authenticationManager;
         this.auditLogService = auditLogService;
+        this.emailNotificationService = emailNotificationService;
     }
 
     @Transactional
@@ -70,6 +76,9 @@ public class AuthService {
         user.setRole(customerRole);
         user.setStatus("ACTIVE");
         user.setDemo(false);
+        String otp = String.format("%06d", OTP_RANDOM.nextInt(1_000_000));
+        user.setVerificationOtp(otp);
+        user.setVerificationOtpExpiry(OffsetDateTime.now().plusMinutes(15));
         user = userRepository.save(user);
 
         Customer customer = new Customer();
@@ -81,6 +90,11 @@ public class AuthService {
         customer.setStatus("ACTIVE");
         customer.setDemo(false);
         customer = customerRepository.save(customer);
+
+        emailNotificationService.sendAndRecord(user, null,
+                "Welcome to BusBuddy — Safar Aapka, Saath BusBuddy Ka!",
+                "Hi " + user.getFullName() + ", welcome to BusBuddy! Verify your email to receive instant booking tickets and updates.");
+        emailNotificationService.sendOtpEmail(user, otp, "Email Verification");
 
         auditLogService.log("USER_REGISTERED", "USER", user.getId().toString(),
                 "Registered customer account: " + user.getEmail());
@@ -137,6 +151,42 @@ public class AuthService {
                 "Password updated for " + user.getEmail());
     }
 
+    @Transactional
+    public Map<String, Object> sendVerificationOtp(String email) {
+        User user = userRepository.findByEmailIgnoreCase(email.trim())
+                .orElseThrow(() -> new ResourceNotFoundException("No account found for email: " + email));
+        String otp = String.format("%06d", OTP_RANDOM.nextInt(1_000_000));
+        user.setVerificationOtp(otp);
+        user.setVerificationOtpExpiry(OffsetDateTime.now().plusMinutes(15));
+        userRepository.save(user);
+
+        boolean emailed = emailNotificationService.sendOtpEmail(user, otp, "Email Verification");
+        Map<String, Object> out = new HashMap<>();
+        out.put("emailSent", emailed);
+        out.put("smtpConfigured", emailNotificationService.isSmtpConfigured());
+        out.put("message", emailed
+                ? "Verification code sent to your email."
+                : "SMTP email provider is not configured on this server yet. Set SMTP_HOST, SMTP_USERNAME, SMTP_PASSWORD to deliver verification emails.");
+        return out;
+    }
+
+    @Transactional
+    public void verifyOtp(VerifyOtpRequest req) {
+        User user = userRepository.findByEmailIgnoreCase(req.email().trim())
+                .orElseThrow(() -> new ResourceNotFoundException("User not found."));
+        if (user.getVerificationOtp() == null || !user.getVerificationOtp().equals(req.otp().trim())) {
+            throw new BusinessRuleException("Invalid verification code.");
+        }
+        if (user.getVerificationOtpExpiry() == null || user.getVerificationOtpExpiry().isBefore(OffsetDateTime.now())) {
+            throw new BusinessRuleException("Verification code expired. Please request a new code.");
+        }
+        user.setEmailVerified(true);
+        user.setVerificationOtp(null);
+        user.setVerificationOtpExpiry(null);
+        userRepository.save(user);
+        auditLogService.log("EMAIL_VERIFIED", "USER", user.getId().toString(), "Email verified for " + user.getEmail());
+    }
+
     public UserSummaryDto getCurrentUser(String email) {
         User user = userRepository.findByEmailIgnoreCase(email)
                 .orElseThrow(() -> new ResourceNotFoundException("User not found."));
@@ -156,7 +206,7 @@ public class AuthService {
         return new AuthResponse(token, "Bearer", jwtService.getExpirationMs(), toSummary(user, customer));
     }
 
-    private UserSummaryDto toSummary(User user, Customer customer) {
+    public UserSummaryDto toSummary(User user, Customer customer) {
         return new UserSummaryDto(
                 user.getId().toString(),
                 user.getFullName(),
@@ -165,7 +215,11 @@ public class AuthService {
                 user.getRole().getName().name(),
                 user.getStatus(),
                 customer != null ? customer.getId().toString() : null,
-                user.isDemo()
+                user.isDemo(),
+                user.isEmailVerified(),
+                customer != null ? customer.getPreferredLanguage() : "en",
+                customer != null ? customer.getCity() : null,
+                customer != null && customer.getDateOfBirth() != null ? customer.getDateOfBirth().toString() : null
         );
     }
 }

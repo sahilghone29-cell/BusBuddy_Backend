@@ -51,6 +51,58 @@ public class AuthDtos {
             String newPassword
     ) {}
 
+    public record VerifyOtpRequest(
+            @NotBlank(message = "Email is required")
+            @Email(message = "Invalid email format")
+            String email,
+
+            @NotBlank(message = "OTP is required")
+            String otp
+    ) {}
+
+    public record ProfileUpdateRequest(
+            @NotBlank(message = "Full name is required")
+            @Size(min = 2, max = 120)
+            String fullName,
+
+            @NotBlank(message = "Phone number is required")
+            @Pattern(regexp = "^[0-9+\\-\\s]{10,15}$", message = "Phone number must be 10-15 digits")
+            String phone,
+
+            String city,
+            String dateOfBirth,
+            String preferredLanguage
+    ) {}
+
+    public record SavedPassengerRequest(
+            @NotBlank(message = "Passenger name is required")
+            @Size(min = 2, max = 120)
+            String fullName,
+
+            @jakarta.validation.constraints.NotNull @jakarta.validation.constraints.Min(1) @jakarta.validation.constraints.Max(120)
+            Integer age,
+
+            @NotBlank
+            String gender,
+
+            @NotBlank
+            @Pattern(regexp = "^[0-9+\\-\\s]{10,15}$")
+            String phone,
+
+            @NotBlank
+            @Email
+            String email
+    ) {}
+
+    public record SavedPassengerDto(
+            String id,
+            String fullName,
+            Integer age,
+            String gender,
+            String phone,
+            String email
+    ) {}
+
     public record UserSummaryDto(
             String id,
             String fullName,
@@ -59,7 +111,11 @@ public class AuthDtos {
             String role,
             String status,
             String customerId,
-            boolean demo
+            boolean demo,
+            boolean emailVerified,
+            String preferredLanguage,
+            String city,
+            String dateOfBirth
     ) {}
 
     public record AuthResponse(
