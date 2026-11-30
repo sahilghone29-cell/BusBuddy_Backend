@@ -54,7 +54,8 @@ public class AuthService {
 
     @Transactional
     public AuthResponse register(RegisterRequest req) {
-        if (userRepository.existsByEmailIgnoreCase(req.email())) {
+        String normalizedEmail = req.email().trim().toLowerCase();
+        if (userRepository.existsByEmailIgnoreCase(normalizedEmail)) {
             throw new BusinessRuleException("An account with this email already exists.");
         }
 
@@ -63,7 +64,7 @@ public class AuthService {
 
         User user = new User();
         user.setFullName(req.fullName().trim());
-        user.setEmail(req.email().trim().toLowerCase());
+        user.setEmail(normalizedEmail);
         user.setPhone(req.phone().trim());
         user.setPasswordHash(passwordEncoder.encode(req.password()));
         user.setRole(customerRole);

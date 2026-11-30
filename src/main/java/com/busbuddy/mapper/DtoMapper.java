@@ -41,7 +41,11 @@ public class DtoMapper {
                 splitCsv(bus.getAmenities()),
                 bus.getOperationalStatus(),
                 bus.isDemo(),
-                bus.getCreatedAt()
+                bus.getCreatedAt(),
+                bus.getDataSource(),
+                bus.getOperatorCategory(),
+                bus.getStateName(),
+                bus.getSourceAttribution()
         );
     }
 
@@ -76,7 +80,10 @@ public class DtoMapper {
                 route.getEstimatedDurationMinutes(),
                 route.getStatus(),
                 route.isDemo(),
-                stopDtos
+                stopDtos,
+                route.getDataSource(),
+                route.getStateName(),
+                route.getSourceAttribution()
         );
     }
 
@@ -96,7 +103,14 @@ public class DtoMapper {
                 trip.getTotalSeats(),
                 trip.getAvailableSeats(),
                 trip.getTripStatus(),
-                trip.isDemo()
+                trip.isDemo(),
+                trip.getDataSource(),
+                trip.getSourceType(),
+                trip.getFareStatus(),
+                trip.getExternalBookingUrl(),
+                trip.getSourceAttribution(),
+                null,
+                "LIVE_EXTERNAL".equalsIgnoreCase(trip.getSourceType())
         );
     }
 

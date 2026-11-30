@@ -68,6 +68,9 @@ public class RouteDtos {
             Integer estimatedDurationMinutes,
             String status,
             boolean demo,
-            List<RouteStopDto> stops
+            List<RouteStopDto> stops,
+            String dataSource,
+            String stateName,
+            String sourceAttribution
     ) {}
 }

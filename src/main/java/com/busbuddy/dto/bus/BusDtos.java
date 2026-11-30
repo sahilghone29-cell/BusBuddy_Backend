@@ -59,6 +59,10 @@ public class BusDtos {
             List<String> amenities,
             String operationalStatus,
             boolean demo,
-            OffsetDateTime createdAt
+            OffsetDateTime createdAt,
+            String dataSource,
+            String operatorCategory,
+            String stateName,
+            String sourceAttribution
     ) {}
 }

@@ -43,11 +43,13 @@ public class TripController {
             @RequestParam(required = false) BigDecimal minFare,
             @RequestParam(required = false) BigDecimal maxFare,
             @RequestParam(required = false) String departureSlot,
-            @RequestParam(defaultValue = "departure") String sortBy
+            @RequestParam(defaultValue = "departure") String sortBy,
+            @RequestParam(required = false) String dataSource,
+            @RequestParam(defaultValue = "true") boolean includeExternal
     ) {
         List<TripDto> trips = tripService.searchTrips(
                 source, destination, date, passengers, acType, seatLayout, operator,
-                minFare, maxFare, departureSlot, sortBy
+                minFare, maxFare, departureSlot, sortBy, dataSource, includeExternal
         );
         return ResponseEntity.ok(ApiResponse.ok(trips));
     }

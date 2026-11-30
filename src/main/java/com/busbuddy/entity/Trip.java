@@ -54,6 +54,24 @@ public class Trip {
     @Column(name = "is_demo", nullable = false)
     private boolean isDemo = false;
 
+    @Column(name = "data_source", nullable = false, length = 40)
+    private String dataSource = "DEMO";
+
+    @Column(name = "source_type", nullable = false, length = 30)
+    private String sourceType = "BOOKABLE_DEMO";
+
+    @Column(name = "fare_status", nullable = false, length = 25)
+    private String fareStatus = "DEMO";
+
+    @Column(name = "external_booking_url", columnDefinition = "TEXT")
+    private String externalBookingUrl;
+
+    @Column(name = "source_attribution", length = 255)
+    private String sourceAttribution;
+
+    @Column(name = "last_synced_at")
+    private OffsetDateTime lastSyncedAt;
+
     @Column(name = "created_at", nullable = false, updatable = false)
     private OffsetDateTime createdAt = OffsetDateTime.now();
 
@@ -91,6 +109,18 @@ public class Trip {
     public void setVersion(Long version) { this.version = version; }
     public boolean isDemo() { return isDemo; }
     public void setDemo(boolean demo) { isDemo = demo; }
+    public String getDataSource() { return dataSource; }
+    public void setDataSource(String dataSource) { this.dataSource = dataSource; }
+    public String getSourceType() { return sourceType; }
+    public void setSourceType(String sourceType) { this.sourceType = sourceType; }
+    public String getFareStatus() { return fareStatus; }
+    public void setFareStatus(String fareStatus) { this.fareStatus = fareStatus; }
+    public String getExternalBookingUrl() { return externalBookingUrl; }
+    public void setExternalBookingUrl(String externalBookingUrl) { this.externalBookingUrl = externalBookingUrl; }
+    public String getSourceAttribution() { return sourceAttribution; }
+    public void setSourceAttribution(String sourceAttribution) { this.sourceAttribution = sourceAttribution; }
+    public OffsetDateTime getLastSyncedAt() { return lastSyncedAt; }
+    public void setLastSyncedAt(OffsetDateTime lastSyncedAt) { this.lastSyncedAt = lastSyncedAt; }
     public OffsetDateTime getCreatedAt() { return createdAt; }
     public void setCreatedAt(OffsetDateTime createdAt) { this.createdAt = createdAt; }
     public OffsetDateTime getUpdatedAt() { return updatedAt; }

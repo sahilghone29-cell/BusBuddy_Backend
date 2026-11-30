@@ -44,6 +44,18 @@ public class Bus {
     @Column(name = "is_demo", nullable = false)
     private boolean isDemo = false;
 
+    @Column(name = "data_source", nullable = false, length = 40)
+    private String dataSource = "DEMO";
+
+    @Column(name = "operator_category", nullable = false, length = 30)
+    private String operatorCategory = "DEMO";
+
+    @Column(name = "state_name", length = 100)
+    private String stateName;
+
+    @Column(name = "source_attribution", length = 255)
+    private String sourceAttribution;
+
     @Column(name = "created_at", nullable = false, updatable = false)
     private OffsetDateTime createdAt = OffsetDateTime.now();
 
@@ -77,6 +89,14 @@ public class Bus {
     public void setOperationalStatus(String operationalStatus) { this.operationalStatus = operationalStatus; }
     public boolean isDemo() { return isDemo; }
     public void setDemo(boolean demo) { isDemo = demo; }
+    public String getDataSource() { return dataSource; }
+    public void setDataSource(String dataSource) { this.dataSource = dataSource; }
+    public String getOperatorCategory() { return operatorCategory; }
+    public void setOperatorCategory(String operatorCategory) { this.operatorCategory = operatorCategory; }
+    public String getStateName() { return stateName; }
+    public void setStateName(String stateName) { this.stateName = stateName; }
+    public String getSourceAttribution() { return sourceAttribution; }
+    public void setSourceAttribution(String sourceAttribution) { this.sourceAttribution = sourceAttribution; }
     public OffsetDateTime getCreatedAt() { return createdAt; }
     public void setCreatedAt(OffsetDateTime createdAt) { this.createdAt = createdAt; }
     public OffsetDateTime getUpdatedAt() { return updatedAt; }

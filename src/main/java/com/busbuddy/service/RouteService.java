@@ -8,6 +8,7 @@ import com.busbuddy.entity.RouteStop;
 import com.busbuddy.exception.BusinessRuleException;
 import com.busbuddy.exception.ResourceNotFoundException;
 import com.busbuddy.mapper.DtoMapper;
+import com.busbuddy.repository.IndianCityRepository;
 import com.busbuddy.repository.RouteRepository;
 import com.busbuddy.repository.TripRepository;
 import org.springframework.data.domain.Page;
@@ -23,17 +24,20 @@ public class RouteService {
 
     private final RouteRepository routeRepository;
     private final TripRepository tripRepository;
+    private final IndianCityRepository indianCityRepository;
     private final DtoMapper mapper;
     private final AuditLogService auditLogService;
 
     public RouteService(
             RouteRepository routeRepository,
             TripRepository tripRepository,
+            IndianCityRepository indianCityRepository,
             DtoMapper mapper,
             AuditLogService auditLogService
     ) {
         this.routeRepository = routeRepository;
         this.tripRepository = tripRepository;
+        this.indianCityRepository = indianCityRepository;
         this.mapper = mapper;
         this.auditLogService = auditLogService;
     }
@@ -51,9 +55,13 @@ public class RouteService {
     public List<String> getAvailableCities() {
         List<String> sources = routeRepository.findDistinctSourceCities();
         List<String> destinations = routeRepository.findDistinctDestinationCities();
-        return java.util.stream.Stream.concat(sources.stream(), destinations.stream())
+        List<String> allIndia = indianCityRepository.findAllCityNames();
+        return java.util.stream.Stream.of(sources, destinations, allIndia)
+                .flatMap(List::stream)
+                .map(String::trim)
+                .filter(s -> !s.isEmpty())
                 .distinct()
-                .sorted()
+                .sorted(String::compareToIgnoreCase)
                 .toList();
     }
 

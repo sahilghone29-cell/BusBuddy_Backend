@@ -39,6 +39,7 @@ public class TripService {
     private final RouteRepository routeRepository;
     private final SeatRepository seatRepository;
     private final SeatGenerationService seatGenerationService;
+    private final YaanmitraTransitService yaanmitraTransitService;
     private final DtoMapper mapper;
     private final AuditLogService auditLogService;
 
@@ -48,6 +49,7 @@ public class TripService {
             RouteRepository routeRepository,
             SeatRepository seatRepository,
             SeatGenerationService seatGenerationService,
+            YaanmitraTransitService yaanmitraTransitService,
             DtoMapper mapper,
             AuditLogService auditLogService
     ) {
@@ -56,6 +58,7 @@ public class TripService {
         this.routeRepository = routeRepository;
         this.seatRepository = seatRepository;
         this.seatGenerationService = seatGenerationService;
+        this.yaanmitraTransitService = yaanmitraTransitService;
         this.mapper = mapper;
         this.auditLogService = auditLogService;
     }
@@ -73,6 +76,26 @@ public class TripService {
             BigDecimal maxFare,
             String departureSlot,
             String sortBy
+    ) {
+        return searchTrips(source, destination, date, passengers, acType, seatLayout, operatorName,
+                minFare, maxFare, departureSlot, sortBy, null, true);
+    }
+
+    @Transactional(readOnly = true)
+    public List<TripDto> searchTrips(
+            String source,
+            String destination,
+            LocalDate date,
+            int passengers,
+            String acType,
+            String seatLayout,
+            String operatorName,
+            BigDecimal minFare,
+            BigDecimal maxFare,
+            String departureSlot,
+            String sortBy,
+            String sourceTypeFilter,
+            boolean includeExternal
     ) {
         OffsetDateTime startOfDay = date != null
                 ? date.atStartOfDay().atOffset(ZoneOffset.of("+05:30"))
@@ -117,23 +140,52 @@ public class TripService {
             if (maxFare != null) {
                 preds.add(cb.lessThanOrEqualTo(root.get("fare"), maxFare));
             }
+            if (sourceTypeFilter != null && !sourceTypeFilter.isBlank() && !"ALL".equalsIgnoreCase(sourceTypeFilter)) {
+                preds.add(cb.equal(cb.upper(root.get("sourceType")), sourceTypeFilter.trim().toUpperCase()));
+            }
             return cb.and(preds.toArray(new Predicate[0]));
         };
 
-        List<Trip> matches = tripRepository.findAll(spec);
-
-        if (departureSlot != null && !departureSlot.isBlank()) {
-            matches = matches.stream().filter(t -> matchesSlot(t.getDepartureTime(), departureSlot)).toList();
+        List<TripDto> results = new ArrayList<>();
+        if (!"LIVE_EXTERNAL".equalsIgnoreCase(sourceTypeFilter)) {
+            List<Trip> matches = tripRepository.findAll(spec);
+            if (departureSlot != null && !departureSlot.isBlank()) {
+                matches = matches.stream().filter(t -> matchesSlot(t.getDepartureTime(), departureSlot)).toList();
+            }
+            matches.stream().map(mapper::toTripDto).forEach(results::add);
         }
 
-        Comparator<Trip> comparator = switch (sortBy == null ? "departure" : sortBy.toLowerCase()) {
-            case "price" -> Comparator.comparing(Trip::getFare).thenComparing(Trip::getDepartureTime);
-            case "duration" -> Comparator.comparingLong((Trip t) -> Duration.between(t.getDepartureTime(), t.getArrivalTime()).toMinutes())
-                    .thenComparing(Trip::getFare);
-            default -> Comparator.comparing(Trip::getDepartureTime);
+        boolean shouldFetchExternal = includeExternal
+                && source != null && !source.isBlank()
+                && destination != null && !destination.isBlank()
+                && (sourceTypeFilter == null || sourceTypeFilter.isBlank()
+                    || "ALL".equalsIgnoreCase(sourceTypeFilter)
+                    || "LIVE_EXTERNAL".equalsIgnoreCase(sourceTypeFilter));
+
+        if (shouldFetchExternal) {
+            List<TripDto> externalOptions = yaanmitraTransitService.searchBusOptions(source, destination, date, minPassengers);
+            externalOptions.stream()
+                    .filter(t -> acType == null || acType.isBlank() || acType.trim().equalsIgnoreCase(t.bus().acType()))
+                    .filter(t -> seatLayout == null || seatLayout.isBlank() || seatLayout.trim().equalsIgnoreCase(t.bus().seatLayoutType()))
+                    .filter(t -> operatorName == null || operatorName.isBlank()
+                            || t.bus().operatorName().toLowerCase().contains(operatorName.trim().toLowerCase()))
+                    .filter(t -> minFare == null || t.fare().compareTo(minFare) >= 0)
+                    .filter(t -> maxFare == null || t.fare().compareTo(maxFare) <= 0)
+                    .filter(t -> departureSlot == null || departureSlot.isBlank() || matchesSlot(t.departureTime(), departureSlot))
+                    .forEach(results::add);
+        }
+
+        Comparator<TripDto> comparator = switch (sortBy == null ? "departure" : sortBy.toLowerCase()) {
+            case "price" -> Comparator
+                    .comparing((TripDto t) -> "NOT_PUBLISHED".equalsIgnoreCase(t.fareStatus()) ? 1 : 0)
+                    .thenComparing(TripDto::fare)
+                    .thenComparing(TripDto::departureTime);
+            case "duration" -> Comparator.comparingLong(TripDto::durationMinutes)
+                    .thenComparing(TripDto::fare);
+            default -> Comparator.comparing(TripDto::departureTime);
         };
 
-        return matches.stream().sorted(comparator).map(mapper::toTripDto).toList();
+        return results.stream().sorted(comparator).toList();
     }
 
     @Transactional(readOnly = true)
@@ -227,6 +279,10 @@ public class TripService {
         trip.setTripStatus(req.tripStatus() != null && !req.tripStatus().isBlank()
                 ? req.tripStatus().trim().toUpperCase() : "SCHEDULED");
         trip.setDemo(false);
+        trip.setDataSource("OPERATOR_DIRECT");
+        trip.setSourceType("BOOKABLE_OPERATOR");
+        trip.setFareStatus("VERIFIED_LISTED");
+        trip.setSourceAttribution("Managed directly in BusBuddy Operator Fleet");
 
         trip = tripRepository.save(trip);
         seatGenerationService.generateSeatsForTrip(trip);

@@ -68,7 +68,14 @@ public class TripDtos {
             Integer totalSeats,
             Integer availableSeats,
             String tripStatus,
-            boolean demo
+            boolean demo,
+            String dataSource,
+            String sourceType,
+            String fareStatus,
+            String externalBookingUrl,
+            String sourceAttribution,
+            String priceNote,
+            boolean external
     ) {}
 
     public record TripAvailabilityDto(
